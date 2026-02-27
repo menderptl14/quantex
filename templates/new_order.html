@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}New Order{% endblock %}
+
+{% block content %}
+<style>
+  .plan-card { border: 2px solid #e2e8f0; border-radius: 14px; padding: 1.2rem 1rem; cursor: pointer; transition: all .2s; text-align:center; }
+  .plan-card:hover { border-color: #2563eb; background: #eff6ff; }
+  .plan-card.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
+  .plan-card .price { font-size: 1.4rem; font-weight: 800; color: #2563eb; }
+  .plan-card .qty-label { font-size: .82rem; color: #64748b; }
+  .plan-card .qty-value { font-weight: 700; font-size: 1rem; color: #1e293b; }
+  .qty-tracker { background: #eff6ff; border-radius: 14px; padding: 1.4rem 1.6rem; border: 1.5px solid #bfdbfe; position:sticky; top:80px; }
+  .section-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 1rem; display: flex; align-items: center; gap: .5rem; }
+  .section-title i { color: #2563eb; }
+  .qty-input-group { background: #fff; border-radius: 12px; padding: 1rem; border: 1.5px solid #e2e8f0; transition: border-color .2s; }
+  .qty-input-group:focus-within { border-color: #2563eb; }
+  .multiple-badge { background: #2563eb; color: #fff; border-radius: 8px; padding: .2rem .65rem; font-size: .8rem; font-weight: 700; }
+  .indicator { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+
+<div class="container-fluid px-4 py-4">
+  <div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+      <h4><i class="bi bi-plus-circle me-2 text-primary"></i>Create New Order</h4>
+      <p class="text-muted mb-0 small">Select a plan, distribute quantity, and fill delivery info</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+  </div>
+
+  <form method="POST" id="orderForm">
+    <div class="row g-4">
+
+      <!-- LEFT COLUMN -->
+      <div class="col-lg-8">
+
+        <!-- Step 1: Plan -->
+        <div class="card mb-4">
+          <div class="card-header py-3 px-4">
+            <span class="section-title mb-0"><i class="bi bi-1-circle-fill"></i> Select Your Plan</span>
+          </div>
+          <div class="card-body p-4">
+            <input type="hidden" name="plan_amount" id="planInput" required>
+            <div class="row g-3" id="planCards">
+              {% for plan, qty in plans.items() %}
+              <div class="col-6 col-md-4 col-lg" onclick="selectPlan({{ plan }}, {{ qty }}, this)">
+                <div class="plan-card" id="plan-{{ plan }}">
+                  <div class="price">₹{{ '{:,}'.format(plan) }}</div>
+                  <hr class="my-2">
+                  <div class="qty-label">Total Quantity</div>
+                  <div class="qty-value">{{ '{:,}'.format(qty) }}</div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Distribution -->
+        <div class="card mb-4" id="distSection" style="opacity:.5;pointer-events:none">
+          <div class="card-header py-3 px-4">
+            <span class="section-title mb-0"><i class="bi bi-2-circle-fill"></i> Distribute Quantity</span>
+          </div>
+          <div class="card-body p-4">
+            <p class="text-muted small mb-3">Distribute the total quantity using the allowed multiples. All must add up exactly.</p>
+            <div class="row g-3">
+              {% for mult in [50, 100, 200, 500] %}
+              <div class="col-6 col-md-3">
+                <div class="qty-input-group">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="multiple-badge">×{{ mult }}</span>
+                    <small class="text-muted">= <span id="val{{ mult }}">0</span></small>
+                  </div>
+                  <input type="number" name="qty_{{ mult }}" id="qty{{ mult }}" class="form-control text-center fw-bold"
+                         placeholder="0" min="0" value="0" oninput="updateCalc()">
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Delivery -->
+        <div class="card" id="deliverySection" style="opacity:.5;pointer-events:none">
+          <div class="card-header py-3 px-4">
+            <span class="section-title mb-0"><i class="bi bi-3-circle-fill"></i> Delivery Information</span>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Full Name</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+                  <input type="text" name="full_name" class="form-control border-start-0 ps-0" placeholder="John Doe" required style="border-radius:0 8px 8px 0">
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone Number</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0"><i class="bi bi-telephone text-muted"></i></span>
+                  <input type="tel" name="phone" class="form-control border-start-0 ps-0" placeholder="+91 98765 43210" required style="border-radius:0 8px 8px 0">
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Street Address</label>
+                <input type="text" name="address" class="form-control" placeholder="123 Main Street, Apartment 4B" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">City</label>
+                <input type="text" name="city" class="form-control" placeholder="Mumbai" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">State</label>
+                <input type="text" name="state" class="form-control" placeholder="Maharashtra" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Zip Code</label>
+                <input type="text" name="zip_code" class="form-control" placeholder="400001" required>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Tracker + Submit -->
+      <div class="col-lg-4">
+        <div class="qty-tracker mb-4">
+          <h6 class="fw-700 mb-3" style="font-weight:700"><i class="bi bi-calculator me-2"></i>Distribution Tracker</h6>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>Plan Quantity</span>
+              <strong id="trackerTotal" class="text-dark">—</strong>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>Used</span>
+              <strong id="trackerUsed" class="text-primary">0</strong>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mb-2">
+              <span>Remaining</span>
+              <strong id="trackerRemaining">—</strong>
+            </div>
+            <div class="progress">
+              <div class="progress-bar" id="progressBar" style="width:0%"></div>
+            </div>
+          </div>
+          <div id="statusMsg" class="text-center small py-2 px-3 rounded-3" style="background:#fff;border:1.5px dashed #bfdbfe;">
+            <span class="text-muted">Select a plan to begin</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body p-4">
+            <h6 class="fw-700 mb-3" style="font-weight:700">Order Summary</h6>
+            <div class="d-flex justify-content-between small mb-2"><span class="text-muted">Plan</span><strong id="sumPlan">—</strong></div>
+            <div class="d-flex justify-content-between small mb-2"><span class="text-muted">Total Qty</span><strong id="sumQty">—</strong></div>
+            <div class="d-flex justify-content-between small mb-3"><span class="text-muted">Status</span>
+              <span id="sumStatus"><span class="badge bg-secondary">Pending</span></span>
+            </div>
+            <hr class="my-2">
+            <button type="submit" class="btn btn-primary w-100 py-2" id="submitBtn" disabled>
+              <i class="bi bi-send me-2"></i>
+              <span id="submitText">Submit Order</span>
+              <span class="spinner-border spinner-border-sm ms-2 d-none" id="submitSpinner"></span>
+            </button>
+            <p class="text-muted text-center small mt-2 mb-0">Distribution must match exactly</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+const PLANS = {{ plans | tojson }};
+let totalQty = 0;
+let planSelected = false;
+
+function selectPlan(plan, qty, el) {
+  // Remove previous selection
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  el.querySelector('.plan-card').classList.add('selected');
+
+  document.getElementById('planInput').value = plan;
+  totalQty = qty;
+  planSelected = true;
+
+  // Enable sections
+  document.getElementById('distSection').style.opacity = '1';
+  document.getElementById('distSection').style.pointerEvents = '';
+  document.getElementById('deliverySection').style.opacity = '1';
+  document.getElementById('deliverySection').style.pointerEvents = '';
+
+  // Update tracker
+  document.getElementById('trackerTotal').textContent = qty.toLocaleString();
+  document.getElementById('sumPlan').textContent = '₹' + plan.toLocaleString();
+  document.getElementById('sumQty').textContent = qty.toLocaleString();
+
+  updateCalc();
+}
+
+function updateCalc() {
+  if (!planSelected) return;
+  const q50  = parseInt(document.getElementById('qty50').value) || 0;
+  const q100 = parseInt(document.getElementById('qty100').value) || 0;
+  const q200 = parseInt(document.getElementById('qty200').value) || 0;
+  const q500 = parseInt(document.getElementById('qty500').value) || 0;
+
+  // Show contribution values
+  document.getElementById('val50').textContent  = (50*q50).toLocaleString();
+  document.getElementById('val100').textContent = (100*q100).toLocaleString();
+  document.getElementById('val200').textContent = (200*q200).toLocaleString();
+  document.getElementById('val500').textContent = (500*q500).toLocaleString();
+
+  const used = 50*q50 + 100*q100 + 200*q200 + 500*q500;
+  const rem  = totalQty - used;
+  const pct  = Math.min((used / totalQty) * 100, 100);
+
+  document.getElementById('trackerUsed').textContent = used.toLocaleString();
+  document.getElementById('trackerRemaining').textContent = rem.toLocaleString();
+  document.getElementById('progressBar').style.width = pct + '%';
+
+  const msgEl  = document.getElementById('statusMsg');
+  const btnEl  = document.getElementById('submitBtn');
+
+  if (used === totalQty) {
+    msgEl.innerHTML = '<i class="bi bi-check-circle-fill text-success me-2"></i><span class="text-success fw-600">Perfect match! Ready to submit.</span>';
+    msgEl.style.borderColor = '#10b981';
+    msgEl.style.background = '#f0fdf4';
+    btnEl.disabled = false;
+    document.getElementById('progressBar').style.background = '#10b981';
+  } else if (used > totalQty) {
+    msgEl.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-2"></i><span class="text-danger fw-600">Exceeds by ' + (used-totalQty).toLocaleString() + '</span>';
+    msgEl.style.borderColor = '#ef4444';
+    msgEl.style.background = '#fef2f2';
+    btnEl.disabled = true;
+    document.getElementById('progressBar').style.background = '#ef4444';
+  } else {
+    const diff = totalQty - used;
+    msgEl.innerHTML = '<i class="bi bi-info-circle text-warning me-2"></i><span class="text-warning fw-600">' + diff.toLocaleString() + ' remaining</span>';
+    msgEl.style.borderColor = '#f59e0b';
+    msgEl.style.background = '#fffbeb';
+    btnEl.disabled = true;
+    document.getElementById('progressBar').style.background = 'linear-gradient(90deg,#2563eb,#06b6d4)';
+  }
+}
+
+document.getElementById('orderForm').addEventListener('submit', function(e) {
+  const plan = document.getElementById('planInput').value;
+  if (!plan) { e.preventDefault(); alert('Please select a plan first.'); return; }
+  document.getElementById('submitText').textContent = 'Submitting…';
+  document.getElementById('submitSpinner').classList.remove('d-none');
+  document.getElementById('submitBtn').disabled = true;
+});
+</script>
+{% endblock %}

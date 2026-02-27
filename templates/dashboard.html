@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<style>
+  .plan-pill { display:inline-block; background:#eff6ff; color:#2563eb; border-radius:20px; padding:.25rem .8rem; font-size:.8rem; font-weight:600; }
+  .order-row td { font-size:.9rem; }
+  .empty-state { text-align:center; padding:4rem 2rem; color:#94a3b8; }
+  .empty-state i { font-size:3.5rem; margin-bottom:1rem; display:block; }
+</style>
+
+<div class="container-fluid px-4 py-4">
+
+  <!-- Header -->
+  <div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+      <h4><i class="bi bi-grid-1x2 me-2 text-primary"></i>My Dashboard</h4>
+      <p class="text-muted mb-0 small">Welcome back, <strong>{{ user['name'] }}</strong>! Manage your distribution orders here.</p>
+    </div>
+    <a href="{{ url_for('new_order') }}" class="btn btn-primary">
+      <i class="bi bi-plus-circle me-2"></i>New Order
+    </a>
+  </div>
+
+  <!-- Stat cards -->
+  {% set delivered_count = namespace(v=0) %}
+  {% set pending_count = namespace(v=0) %}
+  {% set total_qty = namespace(v=0) %}
+  {% for o in orders %}
+    {% if o['status'] == 'Delivered' %}{% set delivered_count.v = delivered_count.v + 1 %}{% endif %}
+    {% if o['status'] == 'Pending' %}{% set pending_count.v = pending_count.v + 1 %}{% endif %}
+    {% set total_qty.v = total_qty.v + o['total_quantity'] %}
+  {% endfor %}
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="background:#eff6ff;color:#2563eb"><i class="bi bi-receipt"></i></div>
+          <div>
+            <div class="fw-700" style="font-size:1.5rem;font-weight:700">{{ orders|length }}</div>
+            <div class="text-muted small">Total Orders</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="background:#ecfdf5;color:#10b981"><i class="bi bi-check-circle"></i></div>
+          <div>
+            <div class="fw-700" style="font-size:1.5rem;font-weight:700">{{ delivered_count.v }}</div>
+            <div class="text-muted small">Delivered</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="background:#fffbeb;color:#f59e0b"><i class="bi bi-clock"></i></div>
+          <div>
+            <div class="fw-700" style="font-size:1.5rem;font-weight:700">{{ pending_count.v }}</div>
+            <div class="text-muted small">Pending</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="background:#f0fdf4;color:#06b6d4"><i class="bi bi-box-seam"></i></div>
+          <div>
+            <div class="fw-700" style="font-size:1.5rem;font-weight:700">{{ '{:,}'.format(total_qty.v) }}</div>
+            <div class="text-muted small">Total Qty</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orders Table -->
+  <div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between py-3 px-4">
+      <span><i class="bi bi-table me-2 text-primary"></i>Order History</span>
+    </div>
+    <div class="card-body p-0">
+      {% if orders %}
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 table-custom">
+          <thead>
+            <tr>
+              <th>#</th><th>Plan</th><th>Qty</th><th>Distribution</th><th>Delivery</th><th>Date</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in orders %}
+            <tr class="order-row">
+              <td><span class="text-muted">#{{ o['id'] }}</span></td>
+              <td><span class="plan-pill">&#8377;{{ '{:,}'.format(o['plan_amount']) }}</span></td>
+              <td><strong>{{ '{:,}'.format(o['total_quantity']) }}</strong></td>
+              <td>
+                <small class="text-muted">
+                  {% if o['qty_50'] %}<span class="badge bg-light text-dark me-1">&times;50: {{ o['qty_50'] }}</span>{% endif %}
+                  {% if o['qty_100'] %}<span class="badge bg-light text-dark me-1">&times;100: {{ o['qty_100'] }}</span>{% endif %}
+                  {% if o['qty_200'] %}<span class="badge bg-light text-dark me-1">&times;200: {{ o['qty_200'] }}</span>{% endif %}
+                  {% if o['qty_500'] %}<span class="badge bg-light text-dark">&times;500: {{ o['qty_500'] }}</span>{% endif %}
+                </small>
+              </td>
+              <td>{{ o['city'] }}, {{ o['state'] }}</td>
+              <td class="text-muted">{{ o['created_at']|fmtdate }}</td>
+              <td>
+                {% if o['status'] == 'Delivered' %}<span class="badge bg-success">{{ o['status'] }}</span>
+                {% elif o['status'] == 'Processing' %}<span class="badge bg-primary">{{ o['status'] }}</span>
+                {% elif o['status'] == 'Shipped' %}<span class="badge bg-info text-dark">{{ o['status'] }}</span>
+                {% elif o['status'] == 'Cancelled' %}<span class="badge bg-danger">{{ o['status'] }}</span>
+                {% else %}<span class="badge bg-warning text-dark">{{ o['status'] }}</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-inbox text-primary"></i>
+        <h5 class="fw-600" style="font-weight:600">No orders yet</h5>
+        <p class="text-muted mb-3">Select a plan and create your first distribution order.</p>
+        <a href="{{ url_for('new_order') }}" class="btn btn-primary">
+          <i class="bi bi-plus-circle me-2"></i>Create First Order
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

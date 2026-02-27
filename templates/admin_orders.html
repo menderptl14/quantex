@@ -1,0 +1,54 @@
+{% extends "admin_base.html" %}
+{% block title %}Orders{% endblock %}
+{% block page_title %}All Orders{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header py-3 px-4 d-flex align-items-center justify-content-between">
+    <span style="font-weight:600"><i class="bi bi-receipt me-2 text-primary"></i>All Orders ({{ orders|length }})</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 table-custom">
+        <thead>
+          <tr><th>ID</th><th>User</th><th>Plan</th><th>Total Qty</th><th>Distribution</th><th>Delivery To</th><th>Date</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td class="text-muted">#{{ o['id'] }}</td>
+            <td>
+              <strong>{{ o['user_name'] }}</strong>
+              <br><small class="text-muted">{{ o['user_email'] }}</small>
+            </td>
+            <td>&#8377;{{ '{:,}'.format(o['plan_amount']) }}</td>
+            <td><strong>{{ '{:,}'.format(o['total_quantity']) }}</strong></td>
+            <td>
+              <small>
+                {% if o['qty_50'] %}<span class="badge bg-light text-dark border me-1">50&times;{{ o['qty_50'] }}</span>{% endif %}
+                {% if o['qty_100'] %}<span class="badge bg-light text-dark border me-1">100&times;{{ o['qty_100'] }}</span>{% endif %}
+                {% if o['qty_200'] %}<span class="badge bg-light text-dark border me-1">200&times;{{ o['qty_200'] }}</span>{% endif %}
+                {% if o['qty_500'] %}<span class="badge bg-light text-dark border">500&times;{{ o['qty_500'] }}</span>{% endif %}
+              </small>
+            </td>
+            <td>{{ o['name'] }}<br><small class="text-muted">{{ o['city'] }}, {{ o['state'] }}</small></td>
+            <td class="text-muted">{{ o['created_at']|fmtdate }}</td>
+            <td>
+              {% if o['status'] == 'Delivered' %}<span class="badge bg-success">{{ o['status'] }}</span>
+              {% elif o['status'] == 'Processing' %}<span class="badge bg-primary">{{ o['status'] }}</span>
+              {% elif o['status'] == 'Shipped' %}<span class="badge bg-info text-dark">{{ o['status'] }}</span>
+              {% elif o['status'] == 'Cancelled' %}<span class="badge bg-danger">{{ o['status'] }}</span>
+              {% else %}<span class="badge bg-warning text-dark">{{ o['status'] }}</span>{% endif %}
+            </td>
+            <td><a href="{{ url_for('admin_order_detail', order_id=o['id']) }}" class="btn btn-sm btn-primary">View</a></td>
+          </tr>
+          {% endfor %}
+          {% if not orders %}
+          <tr><td colspan="9" class="text-center text-muted py-5">No orders yet</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

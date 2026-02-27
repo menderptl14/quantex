@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<style>
+  body { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+  .auth-card { max-width: 480px; margin: 4vh auto; }
+  .brand-logo { font-size: 2rem; font-weight: 800; color: #1e293b; }
+  .brand-logo span { color: #2563eb; }
+  .auth-card .card { border-radius: 20px; padding: 2.5rem; }
+  .input-icon { position:relative; }
+  .input-icon i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#94a3b8; }
+  .input-icon .form-control { padding-left: 2.5rem; }
+  .strength-bar { height:4px; border-radius:4px; transition: width .3s, background .3s; }
+</style>
+
+<div class="container">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <div class="brand-logo">Quant<span>X</span></div>
+      <p class="text-muted mt-1">Create your free account</p>
+    </div>
+
+    <div class="card shadow-sm">
+      <h5 style="font-weight:700" class="mb-1">Get started today 🚀</h5>
+      <p class="text-muted small mb-4">Fill in your details to create an account</p>
+
+      <form method="POST" id="regForm">
+        <div class="mb-3">
+          <label class="form-label">Full Name</label>
+          <div class="input-icon">
+            <i class="bi bi-person"></i>
+            <input type="text" name="name" class="form-control" placeholder="John Doe" required>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email Address</label>
+          <div class="input-icon">
+            <i class="bi bi-envelope"></i>
+            <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <div class="input-icon">
+            <i class="bi bi-lock"></i>
+            <input type="password" name="password" id="pw" class="form-control" placeholder="Min. 6 characters" required oninput="checkStrength(this.value)">
+          </div>
+          <div class="mt-2 bg-light rounded" style="height:4px">
+            <div class="strength-bar" id="strengthBar" style="width:0%;background:#ef4444"></div>
+          </div>
+          <small class="text-muted" id="strengthText"></small>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-icon">
+            <i class="bi bi-lock-fill"></i>
+            <input type="password" name="confirm_password" class="form-control" placeholder="Repeat password" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2" id="regBtn">
+          <span id="regText">Create Account</span>
+          <span class="spinner-border spinner-border-sm ms-2 d-none" id="regSpinner"></span>
+        </button>
+      </form>
+
+      <p class="text-center small mt-3 mb-0">Already have an account? <a href="{{ url_for('login') }}" class="text-primary fw-600">Sign in</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+function checkStrength(pw) {
+  const bar = document.getElementById('strengthBar');
+  const txt = document.getElementById('strengthText');
+  let score = 0;
+  if (pw.length >= 6) score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const levels = [
+    {w:'0%', c:'#ef4444', t:''},
+    {w:'25%', c:'#ef4444', t:'Weak'},
+    {w:'50%', c:'#f59e0b', t:'Fair'},
+    {w:'75%', c:'#3b82f6', t:'Good'},
+    {w:'100%', c:'#10b981', t:'Strong'},
+  ];
+  const l = levels[Math.min(score, 4)];
+  bar.style.width = l.w; bar.style.background = l.c;
+  txt.textContent = l.t; txt.style.color = l.c;
+}
+document.getElementById('regForm').addEventListener('submit', function() {
+  document.getElementById('regText').textContent = 'Creating…';
+  document.getElementById('regSpinner').classList.remove('d-none');
+  document.getElementById('regBtn').disabled = true;
+});
+</script>
+{% endblock %}

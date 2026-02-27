@@ -1,0 +1,47 @@
+{% extends "admin_base.html" %}
+{% block title %}Users{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header py-3 px-4 d-flex align-items-center justify-content-between">
+    <span style="font-weight:600"><i class="bi bi-people me-2 text-primary"></i>All Users ({{ users|length }})</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 table-custom">
+        <thead>
+          <tr><th>#</th><th>Name</th><th>Email</th><th>Orders</th><th>Registered</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="text-muted">{{ u['id'] }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.8rem;">{{ u['name'][0].upper() }}</div>
+                <strong>{{ u['name'] }}</strong>
+              </div>
+            </td>
+            <td class="text-muted">{{ u['email'] }}</td>
+            <td><span class="badge bg-primary">{{ u['order_count'] }}</span></td>
+            <td class="text-muted">{{ u['created_at']|fmtdate }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('delete_user', user_id=u['id']) }}"
+                    onsubmit="return confirm('Delete {{ u['name'] }}? This also deletes their orders.')">
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not users %}
+          <tr><td colspan="6" class="text-center text-muted py-5">No users registered yet</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

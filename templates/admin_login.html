@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Admin Login{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<style>
+  body { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); }
+  .auth-card { max-width: 420px; margin: 8vh auto; }
+  .auth-card .card { border-radius: 20px; padding: 2.5rem; }
+  .admin-badge { display:inline-flex; align-items:center; gap:.5rem; background:#fef3c7; color:#92400e; border-radius:20px; padding:.3rem .9rem; font-size:.82rem; font-weight:600; margin-bottom:1.2rem; }
+  .input-icon { position:relative; }
+  .input-icon i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#94a3b8; }
+  .input-icon .form-control { padding-left: 2.5rem; }
+</style>
+
+<div class="container">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <div class="brand-logo" style="font-size:2rem;font-weight:800;color:#fff">Quant<span style="color:#60a5fa">X</span></div>
+      <p class="mt-1" style="color:#94a3b8">Administration Portal</p>
+    </div>
+
+    <div class="card shadow-lg">
+      <div class="text-center">
+        <span class="admin-badge"><i class="bi bi-shield-fill-check"></i> Admin Access Only</span>
+      </div>
+      <h5 style="font-weight:700" class="mb-1">Admin Sign In</h5>
+      <p class="text-muted small mb-4">Enter your admin credentials to access the panel</p>
+
+      <form method="POST" id="adminForm">
+        <div class="mb-3">
+          <label class="form-label">Admin Email</label>
+          <div class="input-icon">
+            <i class="bi bi-envelope"></i>
+            <input type="email" name="email" class="form-control" placeholder="admin@quantx.com" required>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Password</label>
+          <div class="input-icon">
+            <i class="bi bi-lock"></i>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-warning w-100 py-2 fw-600" style="font-weight:600;border-radius:8px" id="adminBtn">
+          <i class="bi bi-shield-lock me-2"></i>
+          <span id="adminText">Access Admin Panel</span>
+          <span class="spinner-border spinner-border-sm ms-2 d-none" id="adminSpinner"></span>
+        </button>
+      </form>
+
+      <div class="text-center mt-3">
+        <a href="{{ url_for('login') }}" class="text-muted small"><i class="bi bi-arrow-left me-1"></i>Back to User Login</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('adminForm').addEventListener('submit', function() {
+  document.getElementById('adminText').textContent = 'Authenticating…';
+  document.getElementById('adminSpinner').classList.remove('d-none');
+  document.getElementById('adminBtn').disabled = true;
+});
+</script>
+{% endblock %}

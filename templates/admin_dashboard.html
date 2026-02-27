@@ -1,0 +1,201 @@
+{% extends "admin_base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+{% set delivered_c = namespace(v=0) %}
+{% set total_qty_c = namespace(v=0) %}
+{% for o in recent_orders %}
+  {% if o['status'] == 'Delivered' %}{% set delivered_c.v = delivered_c.v + 1 %}{% endif %}
+  {% set total_qty_c.v = total_qty_c.v + o['total_quantity'] %}
+{% endfor %}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#eff6ff;color:#2563eb"><i class="bi bi-people-fill"></i></div>
+        <div>
+          <div style="font-size:1.7rem;font-weight:800;color:#1e293b">{{ total_users }}</div>
+          <div class="text-muted small">Total Users</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#ecfdf5;color:#10b981"><i class="bi bi-receipt-cutoff"></i></div>
+        <div>
+          <div style="font-size:1.7rem;font-weight:800;color:#1e293b">{{ total_orders }}</div>
+          <div class="text-muted small">Total Orders</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#fffbeb;color:#f59e0b"><i class="bi bi-check-circle-fill"></i></div>
+        <div>
+          <div style="font-size:1.7rem;font-weight:800;color:#1e293b">{{ delivered_c.v }}</div>
+          <div class="text-muted small">Delivered</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#fdf2f8;color:#a855f7"><i class="bi bi-graph-up-arrow"></i></div>
+        <div>
+          <div style="font-size:1.7rem;font-weight:800;color:#1e293b">{{ '{:,}'.format(total_qty_c.v) }}</div>
+          <div class="text-muted small">Qty Distributed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header py-3 px-4">
+        <span style="font-weight:600"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Orders by Plan</span>
+      </div>
+      <div class="card-body p-4">
+        <canvas id="planChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header py-3 px-4">
+        <span style="font-weight:600"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Status Breakdown</span>
+      </div>
+      <div class="card-body p-4 d-flex align-items-center justify-content-center">
+        <canvas id="statusChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Orders Table -->
+<div class="card">
+  <div class="card-header py-3 px-4 d-flex align-items-center justify-content-between">
+    <span style="font-weight:600"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Orders</span>
+    <a href="{{ url_for('admin_orders') }}" class="btn btn-outline-primary btn-sm">View All</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 table-custom">
+        <thead>
+          <tr>
+            <th>ID</th><th>User</th><th>Plan</th><th>Qty</th>
+            <th>City</th><th>Date</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in recent_orders %}
+          <tr>
+            <td><span class="text-muted">#{{ o['id'] }}</span></td>
+            <td>
+              <strong>{{ o['user_name'] }}</strong>
+              <br><small class="text-muted">{{ o['user_email'] }}</small>
+            </td>
+            <td>&#8377;{{ '{:,}'.format(o['plan_amount']) }}</td>
+            <td>{{ '{:,}'.format(o['total_quantity']) }}</td>
+            <td>{{ o['city'] }}</td>
+            <td class="text-muted">{{ o['created_at']|fmtdate('%b %d') }}</td>
+            <td>
+              {% if o['status'] == 'Delivered' %}
+                <span class="badge bg-success">{{ o['status'] }}</span>
+              {% elif o['status'] == 'Processing' %}
+                <span class="badge bg-primary">{{ o['status'] }}</span>
+              {% elif o['status'] == 'Shipped' %}
+                <span class="badge bg-info text-dark">{{ o['status'] }}</span>
+              {% elif o['status'] == 'Cancelled' %}
+                <span class="badge bg-danger">{{ o['status'] }}</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">{{ o['status'] }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('admin_order_detail', order_id=o['id']) }}"
+                 class="btn btn-sm btn-outline-primary">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not recent_orders %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">No orders yet</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Bar chart — orders per plan
+const planData = {{ plan_data | tojson }};
+new Chart(document.getElementById('planChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(planData).map(k => '\u20B9' + parseInt(k).toLocaleString()),
+    datasets: [{
+      label: 'Orders',
+      data: Object.values(planData),
+      backgroundColor: ['#3b82f6','#06b6d4','#10b981','#8b5cf6','#f59e0b'],
+      borderRadius: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { stepSize: 1 } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Doughnut chart — status breakdown
+const statuses = {{ recent_orders | map(attribute='status') | list | tojson }};
+const statusCounts = {};
+statuses.forEach(s => { statusCounts[s] = (statusCounts[s] || 0) + 1; });
+
+const hasData = Object.keys(statusCounts).length > 0;
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: hasData ? Object.keys(statusCounts) : ['No Data'],
+    datasets: [{
+      data: hasData ? Object.values(statusCounts) : [1],
+      backgroundColor: ['#f59e0b','#3b82f6','#06b6d4','#10b981','#ef4444'],
+      borderWidth: 0
+    }]
+  },
+  options: {
+    cutout: '70%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { boxWidth: 12, font: { size: 12 } }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}
